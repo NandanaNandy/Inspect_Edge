@@ -1,165 +1,346 @@
-============================================================
- InspectEdge — Container Terminal Management System
- Complete Setup Guide
-============================================================
+# 🚢 InspectEdge — Container Terminal Management System
 
-PORTS USED
-----------
-Spring Boot API  : http://localhost:9090
-Python AI Service: http://localhost:8000
-React Frontend   : http://localhost:5173
+## 🚀 Overview
 
+InspectEdge is a full-stack container terminal management system that integrates:
 
-============================================================
-STEP 1: DATABASE SETUP
-============================================================
+* Smart yard allocation logic
+* AI-based container damage detection
+* Real-time container tracking and visualization
+
+The system optimizes container placement using stacking constraints and exit-time prioritization while reducing manual inspection effort through AI.
+
+---
+
+## 🏗️ Architecture
+
+```
+Frontend (React - Vite)
+        ↓
+Backend (Spring Boot - REST APIs)
+        ↓
+Python AI Service (YOLOv8 Damage Detection)
+        ↓
+PostgreSQL Database
+```
+
+---
+
+## 🌐 Ports Used
+
+| Service           | URL                   |
+| ----------------- | --------------------- |
+| Spring Boot API   | http://localhost:9090 |
+| Python AI Service | http://localhost:8000 |
+| React Frontend    | http://localhost:5173 |
+
+---
+
+## ⚙️ Tech Stack
+
+* **Backend**: Spring Boot, Java
+* **Frontend**: React (Vite), Tailwind CSS
+* **AI Service**: Python, YOLOv8
+* **Database**: PostgreSQL
+
+---
+
+## ⚡ Quick Start
+
+1. Setup Database
+2. Run Spring Boot Backend
+3. Run Python AI Service
+4. Run React Frontend
+
+👉 Detailed steps below.
+
+---
+
+# 🗄️ STEP 1: Database Setup
+
 1. Open pgAdmin
-2. Right-click "Databases" → Create → Database
-3. Name it: container_terminal
+2. Right-click **Databases → Create → Database**
+3. Name it: `container_terminal`
 4. Click Save
 
+---
 
-============================================================
-STEP 2: SPRING BOOT BACKEND
-============================================================
-1. Open IntelliJ → File → Open → select THIS folder
-2. Wait for Maven to sync (2-3 minutes, bottom progress bar)
-3. Enable Lombok annotation processing:
-   File → Settings → Build, Execution, Deployment
-   → Compiler → Annotation Processors
-   → Check "Enable annotation processing" → Apply → OK
+# ☕ STEP 2: Spring Boot Backend
 
-4. Open: src/main/resources/application.properties
-   Change line: spring.datasource.password=CHANGE_THIS_PASSWORD
-   To your actual PostgreSQL password
+1. Open IntelliJ → **File → Open → Select Project Folder**
+2. Wait for Maven sync (~2–3 minutes)
 
-5. Run InspectEdgeApplication.java (green ▶ button)
-   You should see: "Started InspectEdgeApplication in X seconds"
-   Tables auto-created in PostgreSQL ✅
+### Enable Lombok
 
-6. Initialize the yard (ONE TIME ONLY):
-   Open browser → go to:
-   POST http://localhost:9090/api/gate/init-yard
-   (Use Postman or the Dashboard "Initialize Yard" button in the UI)
+* File → Settings → Build, Execution, Deployment
+* Compiler → Annotation Processors
+* Enable annotation processing ✅
 
+---
 
-============================================================
-STEP 3: PYTHON AI SERVICE (Damage Detection)
-============================================================
-1. Install Python 3.10+ if not already installed
-2. Open a terminal in the python-service/ folder:
+### Configure Database
 
-   cd python-service
-   pip install -r requirements.txt
-   python main.py
+Open:
 
-3. Service starts at: http://localhost:8000
-4. YOLOv8 model downloads automatically on first run (~6MB)
+```
+src/main/resources/application.properties
+```
 
-NOTE: If Python service is offline, the system still works —
-it falls back to "manual inspection required" for damage check.
+Replace:
 
+```
+spring.datasource.password=CHANGE_THIS_PASSWORD
+```
 
-============================================================
-STEP 4: REACT FRONTEND
-============================================================
-1. Install Node.js 18+ if not already: https://nodejs.org
+With your PostgreSQL password.
 
-2. Open a terminal in the frontend/ folder:
+---
 
-   cd frontend
-   npm install
-   npm run dev
+### Run Backend
 
-3. Open browser: http://localhost:5173
+Run:
 
+```
+InspectEdgeApplication.java
+```
 
-============================================================
-USAGE GUIDE
-============================================================
+Expected output:
 
-DASHBOARD (/)
-- View live stats: containers in yard, at gate, exited
-- See occupancy per block (A, B, C, D)
-- Click "Initialize Yard" on first run
+```
+Started InspectEdgeApplication in X seconds
+```
 
-GATE CHECK-IN (/gate)
-- Fill in container details
-- Upload photos of all 4 sides (front, back, left, right)
-- Click Submit → AI analyzes damage → yard slot allocated
-- See result: CLEARED or HELD FOR INSPECTION + allocated position
+✔ Tables auto-created in PostgreSQL
 
-YARD VIEW (/yard)
-- Visual grid of all 720 slots across 4 blocks
-- Color coded: green=available, red=occupied, by tier
-- Click any slot to see container details
+---
 
-CONTAINERS (/containers)
-- Full list with search and filter
-- Filter by status: IN_YARD, GATE_IN, GATE_OUT
-- Click "Gate Out" to mark container as departed
+### Initialize Yard (One-time setup)
 
+```
+POST http://localhost:9090/api/gate/init-yard
+```
 
-============================================================
-STACKING RULES (Yard Allocation Logic)
-============================================================
+Use:
 
-Rule 1: Available Stacks
-  Ground tier (T1) slots = always available if empty
-  Upper tiers (T2, T3) = only if tier below is occupied
+* Postman
+* OR Dashboard button
 
-Rule 2: Stacking Weight Match
-  Container below must support incoming container's weight
-  ISO standard default: 192 tonnes max stacking load
+---
 
-Rule 3: Exit Time Optimization
-  Containers exiting sooner are placed on TOP (T2/T3)
-  Prevents blocking containers that leave earlier
-  If no suitable stack found → assigns ground slot (Block A → D, Row 1 → 10)
+# 🤖 STEP 3: Python AI Service (Damage Detection)
 
+1. Install Python 3.10+
+2. Navigate to:
 
-============================================================
-API ENDPOINTS REFERENCE
-============================================================
+```
+cd python-service
+```
 
-Gate:
-  POST /api/gate/checkin           Gate check-in with 4 images
-  GET  /api/gate/entries           All gate records
-  GET  /api/gate/entries/cleared   Cleared entries
-  POST /api/gate/init-yard         Initialize 720 yard slots
+3. Install dependencies:
 
-Containers:
-  GET  /api/containers             All containers
-  GET  /api/containers/stats       Dashboard stats
-  GET  /api/containers/{id}        Single container
-  GET  /api/containers/number/{n}  By container number
-  GET  /api/containers/status/{s}  By status
-  PUT  /api/containers/{id}/checkout  Gate-out
+```
+pip install -r requirements.txt
+```
 
-Yard:
-  GET  /api/yard/slots             All 720 slots
-  GET  /api/yard/slots/occupied    Occupied slots
-  GET  /api/yard/slots/available   Available slots
-  GET  /api/yard/block/{A-D}       Slots in block
-  GET  /api/yard/stats             Occupancy stats
+4. Run service:
 
+```
+python main.py
+```
 
-============================================================
-TROUBLESHOOTING
-============================================================
+---
 
-Q: Spring Boot shows 404 on all endpoints
-A: Make sure external Apache Tomcat is not running on port 9090.
-   Check: netstat -ano | findstr :9090
-   Kill if needed: taskkill /PID <pid> /F
+### Notes
 
-Q: Lombok errors (cannot find symbol @Data etc)
-A: File → Settings → Build → Compiler → Annotation Processors
-   → Enable annotation processing ✅
+* Runs at: http://localhost:8000
+* YOLOv8 model auto-download (~6MB)
 
-Q: PostgreSQL connection refused
-A: Check pgAdmin is running and password matches application.properties
+If service is OFF:
 
-Q: Python service not connecting
-A: This is OK — system falls back gracefully.
-   Damage will show "NONE" and container will be cleared.
+> System falls back to manual inspection
+
+---
+
+# 💻 STEP 4: React Frontend
+
+1. Install Node.js 18+
+
+2. Navigate:
+
+```
+cd frontend
+```
+
+3. Run:
+
+```
+npm install
+npm run dev
+```
+
+4. Open:
+
+```
+http://localhost:5173
+```
+
+---
+
+# 📊 Usage Guide
+
+## 🏠 Dashboard (/)
+
+* Live stats: containers in yard, gate, exited
+* Block occupancy visualization
+* Initialize yard
+
+---
+
+## 🚪 Gate Check-In (/gate)
+
+* Enter container details
+* Upload 4 images (front, back, left, right)
+* AI performs damage detection
+* System allocates yard slot
+
+Output:
+
+* CLEARED
+* HELD FOR INSPECTION
+* Allocated position
+
+---
+
+## 📦 Yard View (/yard)
+
+* Visual grid of 720 slots
+
+* Color-coded:
+
+    * 🟢 Available
+    * 🔴 Occupied
+
+* Click slot → view container details
+
+---
+
+## 📋 Containers (/containers)
+
+* Full container list
+
+* Search & filter
+
+* Filter by status:
+
+    * IN_YARD
+    * GATE_IN
+    * GATE_OUT
+
+* Gate-out operation supported
+
+---
+
+# 🧠 Stacking Rules (Yard Allocation Logic)
+
+## Rule 1: Available Stacks
+
+* Tier 1 (Ground): Always available if empty
+* Tier 2/3: Only if below tier is occupied
+
+---
+
+## Rule 2: Weight Constraints
+
+* Lower container must support upper load
+* ISO default: **192 tonnes max stacking load**
+
+---
+
+## Rule 3: Exit Time Optimization
+
+* Containers leaving sooner → placed on top
+* Prevents blocking earlier exits
+
+Fallback:
+
+* Assign ground slot sequentially (Block A → D, Row 1 → 10)
+
+---
+
+# 📡 API Endpoints
+
+## Gate
+
+* `POST /api/gate/checkin`
+* `GET /api/gate/entries`
+* `GET /api/gate/entries/cleared`
+* `POST /api/gate/init-yard`
+
+---
+
+## Containers
+
+* `GET /api/containers`
+* `GET /api/containers/stats`
+* `GET /api/containers/{id}`
+* `GET /api/containers/number/{n}`
+* `GET /api/containers/status/{s}`
+* `PUT /api/containers/{id}/checkout`
+
+---
+
+## Yard
+
+* `GET /api/yard/slots`
+* `GET /api/yard/slots/occupied`
+* `GET /api/yard/slots/available`
+* `GET /api/yard/block/{A-D}`
+* `GET /api/yard/stats`
+
+---
+
+# 🛠️ Troubleshooting
+
+## ❌ 404 Errors
+
+* Check port 9090 usage
+
+```
+netstat -ano | findstr :9090
+taskkill /PID <pid> /F
+```
+
+---
+
+## ❌ Lombok Issues
+
+Enable annotation processing in IntelliJ
+
+---
+
+## ❌ PostgreSQL Connection Error
+
+* Verify pgAdmin is running
+* Check password
+
+---
+
+## ❌ Python Service Not Connecting
+
+* System fallback works
+* Damage marked as "NONE"
+
+---
+
+# 💡 Key Highlights
+
+* Multi-service architecture (Java + Python + React)
+* AI-powered inspection (YOLOv8)
+* Real-world yard allocation logic
+* Scalable design with REST APIs
+
+---
+
+# 🏁 Conclusion
+
+InspectEdge demonstrates a complete system integrating backend engineering, AI services, and frontend visualization to solve real-world container terminal challenges.
